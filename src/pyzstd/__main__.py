@@ -19,22 +19,22 @@ from pyzstd import __version__ as pyzstd_version
 
 
 class Args(Protocol):
-    dict: str
+    dict: BinaryIO | None
     f: bool
-    compress: str
-    tar_input_dir: str
+    compress: str | None
+    tar_input_dir: str | None
     level: int
     threads: int
     long: int
     checksum: bool
     write_dictID: bool  # noqa: N815
-    decompress: str
-    tar_output_dir: str
+    decompress: str | None
+    tar_output_dir: str | None
     test: str | None
     windowLogMax: int  # noqa: N815
-    train: str
+    train: str | None
     maxdict: int
-    dictID: int  # noqa: N815
+    dictID: int | None  # noqa: N815
     output: BinaryIO | None
     input: BinaryIO | None
     zd: ZstdDict | None
@@ -193,6 +193,8 @@ def decompress(args: Args) -> None:
 def train(args: Args) -> None:
     from glob import glob
 
+    assert args.train is not None  # noqa: S101
+
     # check output file
     if args.output is None:
         raise ValueError("need to specify output file using -o/--output option")
@@ -264,6 +266,8 @@ def tarfile_create(args: Args) -> None:
     else:
         import tarfile
 
+    assert args.tar_input_dir is not None  # noqa: S101
+
     # check input dir
     args.tar_input_dir = args.tar_input_dir.rstrip(os.sep)
     if not os.path.isdir(args.tar_input_dir):
@@ -321,6 +325,8 @@ def tarfile_extract(args: Args) -> None:
         from backports.zstd import tarfile
     else:
         import tarfile
+
+    assert args.tar_output_dir is not None  # noqa: S101
 
     # input file size
     if args.input is None:

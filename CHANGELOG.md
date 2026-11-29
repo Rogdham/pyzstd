@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 ## Unreleased
 
 - Fix issue with `max_length` not always being respected in `EndlessZstdDecompressor`
+- Improve type support
 
 ## 0.20.0 (October 11, 2026)
 

@@ -10,7 +10,6 @@ from typing import (
     NamedTuple,
     NoReturn,
     TypeAlias,
-    cast,
     overload,
 )
 import warnings
@@ -158,6 +157,8 @@ def _convert_level_or_option(
             CParameter.compressionLevel: level_or_option,
         }
     if level_or_option is not None:
+        if not isinstance(level_or_option, Mapping):
+            raise TypeError("options must be a mapping")
         invalid_class = CParameter if read_mode else DParameter
         for key in level_or_option:
             if isinstance(key, invalid_class):
@@ -165,7 +166,8 @@ def _convert_level_or_option(
                     "Key of compression option dict should "
                     f"NOT be {invalid_class.__name__}."
                 )
-    return level_or_option
+        return dict(level_or_option)
+    return None
 
 
 class ZstdCompressor:
@@ -215,9 +217,6 @@ class ZstdCompressor:
                          parameters.
         zstd_dict:       A ZstdDict object, pre-trained zstd dictionary.
         """
-        zstd_dict = cast(
-            "ZstdDict | None", zstd_dict
-        )  # https://github.com/python/typeshed/pull/15113
         self._compressor = zstd.ZstdCompressor(
             options=_convert_level_or_option(level_or_option, "w"), zstd_dict=zstd_dict
         )
@@ -285,9 +284,6 @@ class ZstdDecompressor:
         zstd_dict: A ZstdDict object, pre-trained zstd dictionary.
         option:    A dict object that contains advanced decompression parameters.
         """
-        zstd_dict = cast(
-            "ZstdDict | None", zstd_dict
-        )  # https://github.com/python/typeshed/pull/15113
         self._decompressor = zstd.ZstdDecompressor(
             zstd_dict=zstd_dict, options=_convert_level_or_option(option, "r")
         )
@@ -341,9 +337,7 @@ class EndlessZstdDecompressor:
         zstd_dict: A ZstdDict object, pre-trained zstd dictionary.
         option:    A dict object that contains advanced decompression parameters.
         """
-        self._zstd_dict = cast(
-            "ZstdDict | None", zstd_dict
-        )  # https://github.com/python/typeshed/pull/15113
+        self._zstd_dict = zstd_dict
         self._options = _convert_level_or_option(option, "r")
         self._reset()
 
@@ -364,9 +358,9 @@ class EndlessZstdDecompressor:
                     output buffer is unlimited. When it is nonnegative, returns at
                     most max_length bytes of decompressed data.
         """
-        if not isinstance(data, bytes) or not isinstance(max_length, int):
+        if not isinstance(max_length, int):
             raise TypeError
-        self._buffer += data
+        self._buffer += memoryview(data).tobytes()
         self._at_frame_edge &= not self._buffer
         out_chunks: list[bytes] = []
         while True:
@@ -423,9 +417,6 @@ def compress(
                      parameters.
     zstd_dict:       A ZstdDict object, pre-trained dictionary for compression.
     """
-    zstd_dict = cast(
-        "ZstdDict | None", zstd_dict
-    )  # https://github.com/python/typeshed/pull/15113
     return zstd.compress(
         data,
         options=_convert_level_or_option(level_or_option, "w"),
@@ -445,9 +436,6 @@ def decompress(
     zstd_dict: A ZstdDict object, pre-trained zstd dictionary.
     option:    A dict object, contains advanced decompression parameters.
     """
-    zstd_dict = cast(
-        "ZstdDict | None", zstd_dict
-    )  # https://github.com/python/typeshed/pull/15113
     return zstd.decompress(
         data, options=_convert_level_or_option(option, "r"), zstd_dict=zstd_dict
     )
@@ -461,9 +449,7 @@ class RichMemZstdCompressor:
         self, level_or_option: _LevelOrOption = None, zstd_dict: _ZstdDict = None
     ) -> None:
         self._options = _convert_level_or_option(level_or_option, "w")
-        self._zstd_dict = cast(
-            "ZstdDict | None", zstd_dict
-        )  # https://github.com/python/typeshed/pull/15113
+        self._zstd_dict = zstd_dict
 
     def compress(self, data: Buffer) -> bytes:
         return zstd.compress(data, options=self._options, zstd_dict=self._zstd_dict)
@@ -529,9 +515,6 @@ class ZstdFile(zstd.ZstdFile):
                 DeprecationWarning,
                 stacklevel=2,
             )
-        zstd_dict = cast(
-            "ZstdDict | None", zstd_dict
-        )  # https://github.com/python/typeshed/pull/15113
         super().__init__(
             filename,
             mode,
@@ -602,9 +585,6 @@ def open(  # noqa: A001
     io.TextIOWrapper instance with the specified encoding, error handling
     behavior, and line ending(s).
     """
-    zstd_dict = cast(
-        "ZstdDict | None", zstd_dict
-    )  # https://github.com/python/typeshed/pull/15113
     return zstd.open(
         filename,
         mode,

@@ -1,5 +1,6 @@
 from array import array
 from bisect import bisect_right
+from collections.abc import Mapping
 import io
 from os import PathLike
 from os.path import isfile
@@ -556,7 +557,7 @@ class SeekableZstdFile(io.BufferedIOBase):
 
         # Read or write mode
         if mode == "r":
-            if not isinstance(level_or_option, (type(None), dict)):
+            if not isinstance(level_or_option, (type(None), Mapping)):
                 raise TypeError(
                     "In read mode (decompression), level_or_option argument "
                     "should be a dict object, that represents decompression "
@@ -576,7 +577,7 @@ class SeekableZstdFile(io.BufferedIOBase):
             mode_code = _MODE_READ
 
         elif mode in {"w", "a", "x"}:
-            if not isinstance(level_or_option, (type(None), int, dict)):
+            if not isinstance(level_or_option, (type(None), int, Mapping)):
                 raise TypeError(
                     "level_or_option argument should be int or dict object."
                 )
@@ -902,7 +903,7 @@ class SeekableZstdFile(io.BufferedIOBase):
         return self._fp.fileno()  # type: ignore[union-attr]
 
     @property
-    def name(self) -> str:
+    def name(self) -> object:
         """Return the file name for the underlying file."""
         self._check_not_closed()
         return self._fp.name  # type: ignore[union-attr]
